@@ -113,6 +113,9 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.app.tools.setColorTarget` | function | Change the coloring target (which layer receives the color) | target: target name |
 | `__pnpx.app.tools.activeColor` | function | Currently selected color |  |
 | `__pnpx.app.tools.isMarkerMode` | function | Whether the pad is in candidate-marking mode |  |
+| `__pnpx.app.tools.markCycle` | function | Whether "cycle color on each stroke" is on |  |
+| `__pnpx.app.tools.toggleDrawCycle` | function | Toggle "cycle color on each stroke" |  |
+| `__pnpx.app.tools.cycleColor` | function | Advance to the next pen color |  |
 | `__pnpx.app.tools.setPadMode` | function | Switch the input-pad mode | mode: digit / candidate |
 | `__pnpx.app.chrome` | object | Startup fade-in and the interface strip (the "wait before showing" step) |  |
 | `__pnpx.app.chrome.chrome` | function | Startup fade-in and the interface strip (the "wait before showing" step) |  |

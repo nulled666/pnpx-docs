@@ -113,6 +113,9 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.app.tools.setColorTarget` | 方法 | 换着色目标 | t: 目标名（数字或档名） |
 | `__pnpx.app.tools.activeColor` | 方法 | 当前选中的颜色 |  |
 | `__pnpx.app.tools.isMarkerMode` | 方法 | 是不是在标候选 |  |
+| `__pnpx.app.tools.markCycle` | 方法 | 「画一笔换一色」开着没 |  |
+| `__pnpx.app.tools.toggleDrawCycle` | 方法 | 开关「画一笔换一色」 |  |
+| `__pnpx.app.tools.cycleColor` | 方法 | 切到下一个笔色 |  |
 | `__pnpx.app.tools.setPadMode` | 方法 | 切换输入面板模式 | mode: digit / candidate |
 | `__pnpx.app.chrome` | 对象 | 启动淡入与界面浮条（等一会儿再显示界面那一步） |  |
 | `__pnpx.app.chrome.chrome` | 方法 | 启动淡入与界面浮条（等一会儿再显示界面那一步） |  |
