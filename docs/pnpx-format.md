@@ -23,16 +23,16 @@
 
 ```
 ┌─────────────┬──────────────────────────────────────────────────────────┐
-│ magic       │ 5 字节 ASCII "PNPX1"（末位是主版本）                  │
+│ magic       │ 5-byte ASCII "PNPX1" (last char = major version) │
 │ version     │ u8 major, u8 minor                                       │
-│ flags       │ u8（见下表）                                              │
-│ width       │ uLEB128：世界盘宽（格数）                                  │
-│ height      │ uLEB128：世界盘高（格数）                                  │
-│ segCount    │ uLEB128：段表条目数                                        │
+│ flags       │ u8 (see the table below)                                 │
+│ width       │ uLEB128: world width in cells                            │
+│ height      │ uLEB128: world height in cells                           │
+│ segCount    │ uLEB128: number of segment-table entries                  │
 │ segTable    │ × N: segId u8, flags u8, offset uLEB128, length uLEB128    │
-│ stringPool  │ uLEB128 计数 + 每条「uLEB128 字节长 + UTF-8」              │
-│ segments    │ 按 segTable 顺序，段内自描述                               │
-│ trailer     │ 可选：整文件 CRC32 / 签名                                  │
+│ stringPool  │ uLEB128 count + per entry "uLEB128 byte length + UTF-8"   │
+│ segments    │ in segTable order, each segment self-describing          │
+│ trailer     │ optional: whole-file CRC32 / signature                   │
 └─────────────┴──────────────────────────────────────────────────────────┘
 ```
 
@@ -281,7 +281,7 @@
 | 0x14 | `ASSET` | 1 = 可复用字串、2 = 图形模板 | 可复用字串与图形模板；其余段里的元素只留「哪份模板 + 摆在哪儿」。 | 是 |
 | 0x15 | `LAYERS` | 1 = 层映射 | 每一族元素该画在渲染管线的哪一层。派生信息，不进题面模型。 | 是 |
 | 0x16 | `REPLAY` | 1 = 头、2 = 动作流、3 = 动作组、4 = 每步时刻 | 动作流 + 动作组 + 每步时刻 + 起点。只有 `.pnpx-replay` 文件带这一段。 | 视文件类型 |
-| 0x7F | `EXT` | （自定义） = 由扩展自行解释 | 私有命名空间的自描述负载。读端不解释，只按段表跳过或原样保留。 | 视文件类型 |
+| 0x7F | `EXT` | （自定义） | 私有命名空间的自描述负载。读端不解释，只按段表跳过或原样保留。 | 视文件类型 |
 
 **元素类型号按段各自编号**：同一个 `1` 在 `META` 与 `GRIDS` 里是两回事。
 
@@ -379,10 +379,6 @@
 | 2 | `lines[]` 且 `target=overlay` | `over-grid.items` |
 | 3 | `lines[]` 其余 | `under-grid.marks` |
 | 4 | `lines[]` 且 `target=cell-grids` | `grid.frame` |
-| 5 | `underlays[]` | `under-grid.items` |
-| 6 | `overlays[]` | `over-grid.items` |
-| 7 | `symbols[]` | `over-grid.marks` |
-| 8 | `cellColors[]` | `under-grid.bg-cell` |
 | 9 | `grids[]` | `under-grid.gen-board` |
 | 10 | `givens[]` | `over-grid.givens` |
 | 11 | `cages[]` | `under-grid.cages` |
@@ -504,7 +500,7 @@ seg id=8 name=CAGES flags=0x01 len=28 _off=0x0272..0x028e
 译文行不按「一字段一行」写，而是**一条译文一行**（语言包是给人改的，摊成四行读不连）：
 
 ```
-  t <lang> [<指纹>] [<键>] [$id="<正文>" …] ["<文本>"]
+  t <lang> [<fingerprint>] [<key>] [$id="<text>" …] ["<text>"]
 ```
 
 | 段 | 写法 | 说明 |
