@@ -371,7 +371,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `beginStroke` `(cell)` | method | Start a stroke | cell: starting cell |
 | `strokeTo` `(cell)` | method | Draw the stroke to this cell | cell: world cell index |
 | `endStroke` `()` | method | Finish a stroke: close that stroke's action group. A no-op when nothing is being drawn |  |
-| `markArg` `(shape, flip)` | method | Argument to record for an annotation | shape: shape code; flip: whether to flip |
+| `markArg` `(shape, flip, opts)` | method | Argument to record for an annotation | shape: shape code; flip: whether to flip |
 | `ensureMarks` `()` | method | Make sure this cell has an annotation container | cell: world cell index |
 | `markIndexOf` `(shape, a, b)` | method | Shape index for an annotation | shape: shape code; a/b: size parameters |
 | `markShapeAt` `(shape, a, b)` | method | Shape code with matching size | shape: shape code; a/b: size parameters |
@@ -382,7 +382,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `syncDrawings` `()` | method | Annotation table to the renderer (the array is shared; only the count and array swaps need notifying) |  |
 | `pointIsEdge` `(point)` | method | Whether a point falls on an edge line | point: world coordinates |
 | `tapMark` `(point)` | method | Tap an annotation (selects it or triggers its action) | point: world coordinates |
-| `commitMark` `(shape, a, b, next, flip)` | method | Commit the annotation into the timeline (one undoable step) | shape, a, b: shape and size; next: new value; flip: whether to flip |
+| `commitMark` `(shape, a, b, next, flip, opts)` | method | Commit the annotation into the timeline (one undoable step) | shape, a, b: shape and size; next: new value; flip: whether to flip |
 | `beginMark` `(tapPoint, centerPoint)` | method | Start an annotation stroke | tapPoint, centerPoint: touch point and cell center of the start |
 | `markDragTo` `(point)` | method | Drag the stroke to here | point: world coordinates of the drop point |
 | `endMark` `()` | method | Finish the annotation stroke |  |

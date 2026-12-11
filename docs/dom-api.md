@@ -371,7 +371,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `beginStroke` `(cell)` | 方法 | 起一笔笔迹 | cell: 起始格 |
 | `strokeTo` `(cell)` | 方法 | 笔迹画到这一格 | cell: 世界格号 |
 | `endStroke` `()` | 方法 | 收笔：关掉这一笔的动作组。没在画的时候调用是空操作 |  |
-| `markArg` `(shape, flip)` | 方法 | 一条标注的参数该记什么 | shape: 形状码；flip: 是否翻转 |
+| `markArg` `(shape, flip, opts)` | 方法 | 一条标注的参数该记什么 | shape: 形状码；flip: 是否翻转 |
 | `ensureMarks` `()` | 方法 | 保证这一格的标注容器存在 | cell: 世界格号 |
 | `markIndexOf` `(shape, a, b)` | 方法 | 标注的形状序号 | shape: 形状码；a、b: 尺寸参数 |
 | `markShapeAt` `(shape, a, b)` | 方法 | 某个形状码配多大尺寸 | shape: 形状码；a、b: 尺寸参数 |
@@ -382,7 +382,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `syncDrawings` `()` | 方法 | 标注表 → 渲染器（数组是共享引用，只有条数与"换了数组"这两件事要通知） |  |
 | `pointIsEdge` `(point)` | 方法 | 这个点是不是落在边线上 | point: 世界坐标 |
 | `tapMark` `(point)` | 方法 | 点一下标注（选中 / 触发它的动作） | point: 落点的世界坐标 |
-| `commitMark` `(shape, a, b, next, flip)` | 方法 | 把这条标注落进时间线（成为一步可撤销的改动） | shape、a、b: 形状与尺寸；next: 新值；flip: 是否翻转 |
+| `commitMark` `(shape, a, b, next, flip, opts)` | 方法 | 把这条标注落进时间线（成为一步可撤销的改动） | shape、a、b: 形状与尺寸；next: 新值；flip: 是否翻转 |
 | `beginMark` `(tapPoint, centerPoint)` | 方法 | 起笔（标注手势开始） | tapPoint、centerPoint: 起点的触摸点与格心 |
 | `markDragTo` `(point)` | 方法 | 笔画拖到这儿 | point: 落点的世界坐标 |
 | `endMark` `()` | 方法 | 收笔（标注手势结束） |  |
