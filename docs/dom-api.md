@@ -85,6 +85,8 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.app.tools.setNoteScope` | 方法 | 换一键标注范围 | scope: grid / all |
 | `__pnpx.app.tools.autoNote` | 方法 | 落子后是否自动补标 |  |
 | `__pnpx.app.tools.setAutoNote` | 方法 | 开关自动补标 | on: 布尔 |
+| `__pnpx.app.tools.autoSingle` | 方法 | 落子后是否自动填入唯一余数 |  |
+| `__pnpx.app.tools.setAutoSingle` | 方法 | 开关自动填入唯一余数（裸单 + 隐性唯一，推不出来就停） | on: 布尔 |
 | `__pnpx.app.tools.helpRowCount` | 方法 | 帮助卡片里列了多少条快捷键 |  |
 | `__pnpx.app.tools.keymapCount` | 方法 | 键位表里一共多少条 |  |
 | `__pnpx.app.tools.exportInfo` | 方法 | 最近一次导出 / 打印烘的那一帧的诊断快照 |  |
@@ -240,6 +242,8 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.game.setNoteScope` | 方法 | 换一键标注范围 | scope: grid / all |
 | `__pnpx.game.autoNote` | 方法 | 落子后是否自动补标 |  |
 | `__pnpx.game.setAutoNote` | 方法 | 开关自动补标 | on: 布尔 |
+| `__pnpx.game.autoSingle` | 方法 | 落子后是否自动填入唯一余数 |  |
+| `__pnpx.game.setAutoSingle` | 方法 | 开关自动填入唯一余数（裸单 + 隐性唯一，推不出来就停） | on: 布尔 |
 | `__pnpx.game.game` | 实例 | `game` 是 Game 实例：盘面真身（题目 / 状态 / 选区 / 求解都在它的 212 个成员里） | 见下一节 |
 
 ### plugin
@@ -250,7 +254,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.plugin.list` | 方法 | 已装插件清单（现在恒为空数组，插件机制定下来之后由注册表填） |  |
 | `__pnpx.plugin.version` | 值 | 插件接口的版本号（跟着产品版本走） |  |
 
-#### `__pnpx.game.game` 的成员（226 条）
+#### `__pnpx.game.game` 的成员（228 条）
 
 | 成员 | 类型 | 用途 | 参数 |
 | --- | --- | --- | --- |
@@ -332,9 +336,11 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `penTouches` `(cell)` | 方法 | 这一格上有笔迹落在触摸点上 | cell: 世界格号 |
 | `markTouches` `(cell)` | 方法 | 这一格上有没有标注落在触摸点上 | cell: 世界格号 |
 | `erasePenAt` `(cell)` | 方法 | 擦掉这一格的笔迹 | cell: 世界格号 |
-| `noteGrids` `(scope)` | 方法 | 按范围一键标注 | scope: grid / all |
-| `noteCells` `(scope)` | 方法 | 按范围一键标注 | scope: grid / all |
-| `fillAllCandidates` `(scope = 'grid')` | 方法 | 整盘填满候选 | scope: grid（当前子盘）/ all |
+| `noteGrids` `(scope)` | 方法 | 按范围一键标注 | scope: grid / all / box |
+| `noteCells` `(scope)` | 方法 | 按范围一键标注 | scope: grid / all / box |
+| `noteBoxCells` `()` | 方法 | 活动格所在的宫（世界格号数组；算不出来是空数组） | 判据与「同宫格高亮」同一份 |
+| `fillAllCandidates` `(scope = 'grid')` | 方法 | 整盘填满候选 | scope: grid（当前子盘）/ all / box / auto（先宫后子盘） |
+| `autoSingles` `(seed = [])` | 方法 | 连锁填入可证成的唯一余数（裸单 + 隐性唯一；推不出来就停） | seed: 链条起点的世界格号数组 |
 | `clearAllMarks` `(scope = 'grid')` | 方法 | 清掉整盘候选 | scope: grid（当前子盘）/ all |
 | `trimConflictingMarks` `()` | 方法 | 删掉与已知数字冲突的候选 |  |
 | `solvePlan` `()` | 方法 | 要填的格子：题目自带解就照抄（站点数据几乎都有，也最权威）；**只在没有解时**才 逐个子盘用引擎解一次（9×9 快路径 / 变种泛化引擎）。 "有解就不劳引擎"不是偷懒：变种盘上混着 Fillomino / Irregular 这类面板，引擎对它们 本来就没有可用的规则，硬解必然失败 —— 旧写法会因此把整条"按解铺满"一起报废 （现象：Sudokuvania 大盘按解铺满直接返回 false，一个格子都填不上）。 返回 Map(世界格号 → 数字)；解不出来返回 null（一个字节都不改）。 |  |
@@ -487,5 +493,5 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 - 缺描述 / 描述与签名对不上，都在生成器那一侧修，不在这里改。
 
 ```stats
-对外 30 键 · 226 实例成员
+对外 32 键 · 228 实例成员
 ```

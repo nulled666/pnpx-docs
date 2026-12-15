@@ -85,6 +85,8 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.app.tools.setNoteScope` | function | Change the one-click note range | scope: grid / all |
 | `__pnpx.app.tools.autoNote` | function | Whether notes are filled in automatically after placing a digit |  |
 | `__pnpx.app.tools.setAutoNote` | function | Toggle automatic note filling | on: boolean |
+| `__pnpx.app.tools.autoSingle` | function | Whether provable singles are filled in automatically after placing a digit |  |
+| `__pnpx.app.tools.setAutoSingle` | function | Toggle automatic single filling (naked + hidden singles, stops when nothing is provable) | on: boolean |
 | `__pnpx.app.tools.helpRowCount` | function | How many shortcuts the help card lists |  |
 | `__pnpx.app.tools.keymapCount` | function | How many entries the keymap holds |  |
 | `__pnpx.app.tools.exportInfo` | function | Diagnostics from the most recent export / print frame |  |
@@ -206,7 +208,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.game.puzzle.refreshSource` | function | Re-fetch the source page for this game |  |
 | `__pnpx.game.solver` | object | Solver family (fill candidates / clear candidates / fill solution / difficulty) |  |
 | `__pnpx.game.solver.solverReady` | function | Whether a solver is available |  |
-| `__pnpx.game.solver.fillAllCandidates` | function | Fill candidates across the whole board | scope: grid (current subgrid) / all |
+| `__pnpx.game.solver.fillAllCandidates` | function | Fill candidates across the whole board | scope: grid (current subgrid) / all / box / auto (box first, then subgrid) |
 | `__pnpx.game.solver.clearAllMarks` | function | Clear every candidate on the board | scope: grid (current subgrid) / all |
 | `__pnpx.game.solver.trimConflictingMarks` | function | Remove candidates that conflict with known digits |  |
 | `__pnpx.game.solver.fillSolution` | function | Fill the correct solution onto the board |  |
@@ -240,6 +242,8 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.game.setNoteScope` | function | Change the one-click note range | scope: grid / all |
 | `__pnpx.game.autoNote` | function | Whether notes are filled in automatically after placing a digit |  |
 | `__pnpx.game.setAutoNote` | function | Toggle automatic note filling | on: boolean |
+| `__pnpx.game.autoSingle` | function | Whether provable singles are filled in automatically after placing a digit |  |
+| `__pnpx.game.setAutoSingle` | function | Toggle automatic single filling (naked + hidden singles, stops when nothing is provable) | on: boolean |
 | `__pnpx.game.game` | instance | The board itself (`game.game` is the Game instance) | see the next section |
 
 ### plugin
@@ -250,7 +254,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.plugin.list` | function | Installed plugins (always an empty array until the plugin registry lands) |  |
 | `__pnpx.plugin.version` | value | Plugin interface version (follows the product version) |  |
 
-#### `__pnpx.game.game` members (226)
+#### `__pnpx.game.game` members (228)
 
 | Member | Kind | Purpose | Parameters |
 | --- | --- | --- | --- |
@@ -332,9 +336,11 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `penTouches` `(cell)` | method | Whether a stroke touches the touch point on this cell | cell: world cell index |
 | `markTouches` `(cell)` | method | Whether an annotation on this cell falls under the touch point | cell: world cell index |
 | `erasePenAt` `(cell)` | method | Erase strokes on this cell | cell: world cell index |
-| `noteGrids` `(scope)` | method | Fill notes across a range in one click | scope: grid / all |
-| `noteCells` `(scope)` | method | Fill notes across a range in one click | scope: grid / all |
-| `fillAllCandidates` `(scope = 'grid')` | method | Fill candidates across the whole board | scope: grid (current subgrid) / all |
+| `noteGrids` `(scope)` | method | Fill notes across a range in one click | scope: grid / all / box |
+| `noteCells` `(scope)` | method | Fill notes across a range in one click | scope: grid / all / box |
+| `noteBoxCells` `()` | method | Box that holds the active cell (world cell ids; empty when it cannot be resolved) | Same rule as the box highlight |
+| `fillAllCandidates` `(scope = 'grid')` | method | Fill candidates across the whole board | scope: grid (current subgrid) / all / box / auto (box first, then subgrid) |
+| `autoSingles` `(seed = [])` | method | Fill provable singles in a chain (naked + hidden singles; stops when nothing is provable) | seed: world cell indices the chain starts from |
 | `clearAllMarks` `(scope = 'grid')` | method | Clear every candidate on the board | scope: grid (current subgrid) / all |
 | `trimConflictingMarks` `()` | method | Remove candidates that conflict with known digits |  |
 | `solvePlan` `()` | method | Cells to fill: copy the puzzle's own solution when present (most authoritative); **only without one** solve each subgrid with the engine. Returns a Map (world cell index to digit), or null when nothing can be solved (leaving the board untouched). |  |
@@ -487,5 +493,5 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 - Missing or mismatched descriptions are fixed on the generator side, not here.
 
 ```stats
-public 30 keys · 226 instance members
+public 32 keys · 228 instance members
 ```
