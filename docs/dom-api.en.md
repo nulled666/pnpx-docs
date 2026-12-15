@@ -254,7 +254,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.plugin.list` | function | Installed plugins (always an empty array until the plugin registry lands) |  |
 | `__pnpx.plugin.version` | value | Plugin interface version (follows the product version) |  |
 
-#### `__pnpx.game.game` members (228)
+#### `__pnpx.game.game` members (232)
 
 | Member | Kind | Purpose | Parameters |
 | --- | --- | --- | --- |
@@ -339,7 +339,10 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `noteGrids` `(scope)` | method | Fill notes across a range in one click | scope: grid / all / box |
 | `noteCells` `(scope)` | method | Fill notes across a range in one click | scope: grid / all / box |
 | `noteBoxCells` `()` | method | Box that holds the active cell (world cell ids; empty when it cannot be resolved) | Same rule as the box highlight |
+| `digitBitsOf` `(grid)` | method | 一块子盘的**数字位**（掩码 bit1..bit(digits)）—— 判断"这一格标过候选没有"时的那把尺子。 为什么单独一份：候选掩码是 64 位装得下 `1..62` 加「0」的符号位， 而一键标注只写**数字**。用户口径「这个功能不包含字母，字母当作没有标」⇒ 判定只看数字位， hi 段（bit32 起：W..Z / 符号「0」）一概不算。9×9 取 bit1..9、16×16 取 bit1..16（那里的 A..G 是数字）。 |  |
+| `gridForCell` `(cell)` | method | 一格同属多块子盘时，**一键标注**该拿哪一块算候选（世界格号 → 子盘号；-1 = 这块格没得标）。 为什么不能用 `gridOfCell`：那是"**最后声称者**"的单值口，重叠格上常常 落到一块 **1×1 标注盘**（`Get a digit` digits=3 / `Hints` digits=1）—— 拿它算候选就把玩家的 9×9 主盘压成 {1,2,3}。实测全库 252 份夹具里 4 份有重叠格、共 344 格会因此算错。 判据 = **候选集最大**（引擎约束单调：值域大的盘给出来的候选集必然**包含**值域小的那份）； 同大时依次比 ① 是活动子盘 ② `indices` 更多（主盘而非标注盘）③ 子盘号小。 两道闸： - `kind === 'other'`（没有约束表，算不出候选）**不当主盘**； - **只声明了 1 格的盘不当主盘**（`indices.length === 1`）：那种是玩家/题面的一格标注， 不是玩家在解的数独盘。用户口径「xfq 是特殊构造，可以不标」⇒ 那道盘是唯一的声称者时 这一格就没得标（返回 -1），四档全空、一键标注不动作。 ⚠️ **只给一键标注用**，别拿它替换 `activeGrid()`：后者是"最后活跃"的单值口径，状态栏 / 候选视图 / 解题器都按它走（改它等于全平台在重叠格上换盘，另开条目评估）。 |  |
 | `fillAllCandidates` `(scope = 'grid')` | method | Fill candidates across the whole board | scope: grid (current subgrid) / all / box / auto (box first, then subgrid) |
+| `notePlan` `(cells, empty, gridIndex = -1)` | method | 算一遍"这一档要写哪些格"（**不改任何数据**）：`{ masks, n }`，`masks[k] = -1` 表示这一格不动。 一处口径只写在这儿 —— `fillAllCandidates`（判这一档有没有活）与 `Kind.MarksAll` 的 apply（真写） 共用它，否则"算出来有活"与"写下去变没变"会各自漂。 `empty` = true：**只补空格** —— 已经有数字候选的格跳过，字母 / 符号笔记不算标过。 `empty` = false：**全量重写** —— 空格按引擎候选写，有值的格写 0（清掉残留）， 但**只动数字位**：`marks` 里 hi 段那些字母 / 符号笔记原样留着。 |  |
 | `autoSingles` `(seed = [])` | method | Fill provable singles in a chain (naked + hidden singles; stops when nothing is provable) | seed: world cell indices the chain starts from |
 | `clearAllMarks` `(scope = 'grid')` | method | Clear every candidate on the board | scope: grid (current subgrid) / all |
 | `trimConflictingMarks` `()` | method | Remove candidates that conflict with known digits |  |
@@ -435,6 +438,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `setFog` `(on)` | method | Turn fog on or off (affects drawing only; no data is lost) | on: boolean |
 | `toggleFog` `()` | method | Toggle fog on or off |  |
 | `setFogMotion` `(mode)` | method | Change the fog motion tier | mode: motion tier name |
+| `withoutFogExit` `(fn)` | method | **题板载入期间关掉迷雾消散动画**（飞散 / 侵蚀），载入完自动放回用户那一档。 为什么这是"载入的标准流程"而不是某个面板的事：一次载入会**一口气点亮成百上千格** （实测：导入 300 格填数 ⇒ 1670 格雾散开），而这些格不是"玩家在这一格落子"引起的 —— 可渲染侧的判据只有 `fogTrigger >= 0`（`syncFogMask()` / `fogFrame()`），那个格号是 **上一次落子留下的**、载入这一趟没人清。于是按飞散 / 侵蚀档铺上千块消散块， 屏幕上就是一片雾在乱飞。载入（`load` / `applyRecord` / `applySnapshot` / `seedSnapshot`） 都是"一上来就是这一态"，本来就**不该演消散**，所以压到 `fade` 档（原地渐隐）。 ⚠️ **还原必须晚一帧**：雾的补间是在**画那一帧**时建的（gl 侧 `syncFogMask()` / 2D 侧 `fogFrame()`），载入这一段同步代码跑完时它还没读到 `fogMotion`。当场还原的话那一帧读到的 又是用户那一档，消散照演（实测：包了 `try/finally` 也还是 `motion: "erode"`）。 所以这里只在**渲染时是 `fade`**，落完帧再放回去。 ⚠️ 关的是**消散形态**不是补间本身：雾照旧按 `FOG_FADE_MS` 渐隐，只是不铺飞散 / 侵蚀块。 @param {Function} fn 载入那一段 @returns 载入那一段的返回值 |  |
 | `setFogStyle` `(style)` | method | Change the fog style tier | style: style tier name |
 | `setShowGrid` `(on)` | method | Toggle grid lines | on: boolean |
 | `setGridInGrids` `(on)` | method | Toggle the fine grid inside subgrids | on: boolean |
@@ -493,5 +497,5 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 - Missing or mismatched descriptions are fixed on the generator side, not here.
 
 ```stats
-public 32 keys · 228 instance members
+public 32 keys · 232 instance members
 ```
