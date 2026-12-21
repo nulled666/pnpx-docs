@@ -254,7 +254,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.plugin.list` | 方法 | 已装插件清单（现在恒为空数组，插件机制定下来之后由注册表填） |  |
 | `__pnpx.plugin.version` | 值 | 插件接口的版本号（跟着产品版本走） |  |
 
-#### `__pnpx.game.game` 的成员（232 条）
+#### `__pnpx.game.game` 的成员（231 条）
 
 | 成员 | 类型 | 用途 | 参数 |
 | --- | --- | --- | --- |
@@ -410,7 +410,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `undo` `()` | 方法 | 撤销上一步（回放中不让撤） |  |
 | `redo` `()` | 方法 | 重做刚撤销的那一步（回放中不让重做） |  |
 | `splashRedone` `(before)` | 方法 | 重做时的溅射动画 | before: 重做前的状态 |
-| `undoToBeforeLastMistake` `(isWrong)` | 方法 | 一路撤到上一次出错之前 | isWrong: 判某一格是不是错 |
+| `undoToFirstMistake` `(isWrong)` | 方法 | 一路撤到**首次**填错之前（不是最近一次） | isWrong: 判某一格是不是错 |
 | `canUndo` | getter | 还有没有可撤销的步骤 |  |
 | `canRedo` | getter | 还有没有可重做的步骤 |  |
 | `revealRange` `(range, before)` | 方法 | 按范围揭开迷雾 | range: 范围；before: 揭开前的状态 |
@@ -497,5 +497,5 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 - 缺描述 / 描述与签名对不上，都在生成器那一侧修，不在这里改。
 
 ```stats
-对外 32 键 · 232 实例成员
+对外 32 键 · 231 实例成员
 ```

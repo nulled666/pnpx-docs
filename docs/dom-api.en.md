@@ -410,7 +410,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `undo` `()` | method | Undo the last step (blocked during replay) |  |
 | `redo` `()` | method | Redo the step just undone (blocked during replay) |  |
 | `splashRedone` `(before)` | method | Splash animation for redo | before: state before the redo |
-| `undoToBeforeLastMistake` `(isWrong)` | method | Undo back to just before the last mistake | isWrong: decides whether a cell is wrong |
+| `undoToFirstMistake` `(isWrong)` | method | Undo back to just before the **first** mistake (not the latest) | isWrong: decides whether a cell is wrong |
 | `canUndo` | getter | Whether anything can be undone |  |
 | `canRedo` | getter | Whether anything can be redone |  |
 | `revealRange` `(range, before)` | method | Reveal fog across a range | range: range; before: state before revealing |
