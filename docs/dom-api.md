@@ -231,10 +231,6 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.game.links.jumpInsideBack` | 方法 | 回到刚才那一格 |  |
 | `__pnpx.game.links.jumpBoss` | 方法 | 这一格是不是自动识别出来的 Boss 格 | cell: 格号，省略用当前选中格 |
 | `__pnpx.game.links.jumpTip` | 方法 | 悬停提示现在写着什么（空串 = 没显示） |  |
-| `__pnpx.game.links.jumpSwitch` | 方法 | 导航盘上切到相邻的那道题 | dx: −1 左边 / +1 右边，省略按 +1 |
-| `__pnpx.game.links.jumpMapBack` | 方法 | 从导航盘回到主盘 |  |
-| `__pnpx.game.links.jumpMapState` | 方法 | 导航盘现在是什么状态（哪张图 / 停在哪个格子） |  |
-| `__pnpx.game.links.jumpSlotTip` | 方法 | 导航盘上某一格的状态提示（空串 = 那一格没提示） | cell: 格号，省略用当前选中格 |
 | `__pnpx.game.setFog` | 值 | 开 / 关迷雾（只影响画不画，数据一格不少） | on: 布尔 |
 | `__pnpx.game.fitBoard` | 值 | 把盘面缩放到刚好占满视口 |  |
 | `__pnpx.game.fitAll` | 值 | 看全盘（含所有子盘） |  |
@@ -254,7 +250,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.plugin.list` | 方法 | 已装插件清单（现在恒为空数组，插件机制定下来之后由注册表填） |  |
 | `__pnpx.plugin.version` | 值 | 插件接口的版本号（跟着产品版本走） |  |
 
-#### `__pnpx.game.game` 的成员（231 条）
+#### `__pnpx.game.game` 的成员（229 条）
 
 | 成员 | 类型 | 用途 | 参数 |
 | --- | --- | --- | --- |
@@ -283,7 +279,6 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `resetBoard` `()` | 方法 | 把盘面重置回题目的给定状态（清掉用户填的） |  |
 | `boardClean` `()` | 方法 | 盘面是不是干净的（没填过 / 没标过 / 没涂过） |  |
 | `apply` `(kind, cell, arg)` | 方法 | 按一条编辑动作改盘（时间线里的原子操作） | kind: 动作种类；cell: 格号；arg: 动作参数 |
-| `ensurePen` `()` | 方法 | 线段数组写满时翻倍；新数组要重新交给渲染器（它持有引用） |  |
 | `restoreInkRows` `(state)` | 方法 | 把墨迹行装回来 | state: 存档状态 |
 | `restore` `(state)` | 方法 | 按一份快照把整盘状态装回来 | state: 快照对象 |
 | `resync` `(state)` | 方法 | 把渲染器与模型重新对齐（改过数据之后调） | state: 当前状态 |
@@ -333,9 +328,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `toggleMark` `(digit)` | 方法 | 切换某一格的候选 | digit: 1~9 |
 | `toggleCenterMark` `(digit)` | 方法 | 切换中心候选（1~9 中那个大字） | digit: 1~9 |
 | `clearCell` `()` | 方法 | 清除（Backspace / Del）：**分档擦**，一档一步 —— ① 自己填的数 → ② 笔记（候选 + 中注）→ ③ 图形标注（笔迹）→ ④ 底色。 用 delete 填入的数字时，不应同时删掉候选数。合理顺序为：先删填入数字，再次 del 时删除候选数， 再次 del 时删除图形标注，最后背景色。每格各按自己当前的状态取**最浅的那一档** 一档里该格的所有步骤同属一组 ⇒ 一次按键 = 一次撤销。 值这一档复用 `Kind.Value(..., 0)`：与"再按一次同数字清掉"是同一个操作码，老存档照旧能重放。 （多选里"有值的格清值、只涂了底色的格擦底色"），所以按一下不会把整格的标注一次抹平。 |  |
-| `penTouches` `(cell)` | 方法 | 这一格上有笔迹落在触摸点上 | cell: 世界格号 |
 | `markTouches` `(cell)` | 方法 | 这一格上有没有标注落在触摸点上 | cell: 世界格号 |
-| `erasePenAt` `(cell)` | 方法 | 擦掉这一格的笔迹 | cell: 世界格号 |
 | `noteGrids` `(scope)` | 方法 | 按范围一键标注 | scope: grid / all / box |
 | `noteCells` `(scope)` | 方法 | 按范围一键标注 | scope: grid / all / box |
 | `noteBoxCells` `()` | 方法 | 活动格所在的宫（世界格号数组；算不出来是空数组） | 判据与「同宫格高亮」同一份 |
@@ -352,14 +345,13 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `revealSolution` `()` | 方法 | 按题目给的解铺满整盘（变种页面时代的入口，等价于 fillSolution） |  |
 | `selectionBox` `()` | 方法 | 选区包围盒（`{ minR, minC, maxR, maxC }`）；没有选区返回 null。 复制与粘贴都以它为基准：复制取它的宽高，粘贴落在**它的左上角**（`selectionAnchor()`）。 |  |
 | `selectionAnchor` `()` | 方法 | 粘贴的落点 = 选区包围盒的左上角那一格（没有选区返回 -1） |  |
-| `copyFragment` `()` | 方法 | 复制：把选区包成一份**片段**。没有选区返回 null。 三条口径：① 收选区的**包围盒**、只收**选中的那些格**（空着的选中格也留一条空记录 ⇒ 贴过去就是"清掉这格"）； ② 值只收**用户自己填的**（`userValues`）—— 题面给定数不是用户内容； ③ 标注 / 笔迹只收**几何落在盒里**的（线段要求两端都在盒里），坐标一律相对盒的左上角。 |  |
+| `copyFragment` `()` | 方法 | 复制：把选区包成一份**片段**。没有选区返回 null。 三条口径：① 收选区的**包围盒**、只收**选中的那些格**（空着的选中格也留一条空记录 ⇒ 贴过去就是"清掉这格"）； ② 值只收**用户自己填的**（`userValues`）—— 题面给定数不是用户内容； ③ 标注只收**几何落在盒里**的（线段要求两端都在盒里），坐标一律相对盒的左上角。 |  |
 | `copyMarksIn` `(box, cols, rows)` | 方法 | 把一块矩形里的候选复制进来 | box: 目标矩形；cols、rows: 宽高 |
-| `copyPenIn` `(box, cols)` | 方法 | 把一块矩形里的笔迹复制进来 | box: 目标矩形；cols: 宽度 |
 | `pasteMask` `(kind, cell, cur, want)` | 方法 | 按掩码把内容粘进来 | kind: 内容种类；cell: 目标格；cur: 现状；want: 要粘的 |
 | `applyCellRecord` `(cell, rec, fogMask, valueMask, direct = false)` | 方法 | 按一条格记录改盘 | cell: 目标格；rec: 记录；fogMask: 迷雾掩码；valueMask: 值域掩码；direct: 是否直写 |
 | `pasteFragment` `(frag, anchor)` | 方法 | 把一段片段粘到指定落点 | frag: 片段对象；anchor: 落点格号 |
 | `valueMask` `()` | 方法 | 值域掩码（角注 / 中注的筛选）—— 逐格绝对写与快照导入都要。 64 位掩码拆两段 ⇒ 返回 `{ lo, hi }`：`lo` 覆盖 bit 0..31、`hi` 覆盖 bit 32..63。 含族声明的「0」那一位（**在 hi 段**）：符号笔记也是用户标的，粘贴 / 导入时不该被筛掉。 ⚠️ 按**笔记值**枚举（`noteValues`，含值域外的字母与预留的符号位）：只枚举 1..16 会把字母笔记筛掉（用户口径：字母的角注 / 中注也要做，复制 / 粘贴得带得走）。 @returns {{lo:number, hi:number}} |  |
-| `progressSnapshot` `()` | 方法 | 整盘的**用户内容** → 一份快照模型。 三条口径：① 逐格记录**稀疏**（值 / 角注 / 中注 / 底色 / 候选染色全空的格不写）； ② 值只收**用户自己填的**（`userValues`）—— 题面给定数是题面；③ 标注 / 笔迹**整份**收 （几何跨格，没有"这格该有什么"之说）。 不在这份快照里的：选区 / 计时 / 时间线（那是存档的事）、迷雾已开格（可见性是算出来的）。 |  |
+| `progressSnapshot` `()` | 方法 | 整盘的**用户内容** → 一份快照模型。 三条口径：① 逐格记录**稀疏**（值 / 角注 / 中注 / 底色 / 候选染色全空的格不写）； ② 值只收**用户自己填的**（`userValues`）—— 题面给定数是题面；③ 标注**整份**收 （几何跨格，没有"这格该有什么"之说）。 不在这份快照里的：选区 / 计时 / 时间线（那是存档的事）、迷雾已开格（可见性是算出来的）。 |  |
 | `applySnapshot` `(snap)` | 方法 | 装一份快照（回放用） | snap: 快照对象 |
 | `seedSnapshot` `(snap)` | 方法 | 铺一份起点快照 | snap: 快照对象 |
 | `seedSteps` `(steps, opts = {})` | 方法 | 铺一串起点步骤 | steps: 步骤数组 |
@@ -377,9 +369,6 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `paintColors` `(cells, colorIndex, target)` | 方法 | 给这批格上底色 | cells: 世界格号数组；colorIndex: 色号；target: 画在哪一层 |
 | `paint` `(cells, colorIndex)` | 方法 | 给这批格上底色 | cells: 世界格号数组；colorIndex: 色号 |
 | `paintSelection` `(colorIndex, target)` | 方法 | 给当前选区上底色 | colorIndex: 色号；target: 画在哪一层 |
-| `beginStroke` `(cell)` | 方法 | 起一笔笔迹 | cell: 起始格 |
-| `strokeTo` `(cell)` | 方法 | 笔迹画到这一格 | cell: 世界格号 |
-| `endStroke` `()` | 方法 | 收笔：关掉这一笔的动作组。没在画的时候调用是空操作 |  |
 | `markArg` `(shape, flip, opts)` | 方法 | 一条标注的参数该记什么 | shape: 形状码；flip: 是否翻转 |
 | `ensureMarks` `()` | 方法 | 保证这一格的标注容器存在 | cell: 世界格号 |
 | `markIndexOf` `(shape, a, b)` | 方法 | 标注的形状序号 | shape: 形状码；a、b: 尺寸参数 |
@@ -391,18 +380,23 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `syncDrawings` `()` | 方法 | 标注表 → 渲染器（数组是共享引用，只有条数与"换了数组"这两件事要通知） |  |
 | `pointIsEdge` `(point)` | 方法 | 这个点是不是落在边线上 | point: 世界坐标 |
 | `tapMark` `(point)` | 方法 | 点一下标注（选中 / 触发它的动作） | point: 落点的世界坐标 |
+| `tapMarkNear` `(wx, wy)` | 方法 | 按**世界坐标**点一下（已经知道在哪按的，但端点号还没定）—— 在 `TAP_RADIUS_CELL` / `TAP_RADIUS_BORDER` 里挑一个最近的节点，再交给 `tapMark()`。 没有节点落在容差内 ⇒ 什么都不做（返回 `false`）。这就是"点在盘面空白处不算一次点击"。 |  |
+| `hoverMarkDot` `(point)` | 方法 | **悬停淡灰点**（用户口径「鼠标移动到锚点附近时，应当画淡一半的灰点引导用户移动光标过去落笔」）。 与 `markPreviewDot()` 的区别只有一个：`faint: true` —— 它是**提示**（"这儿能起笔"）， 不是"这一笔已经定在这儿"。两条管线把 `markPreview` 那个色的 **alpha 乘 0.5** 画它。 @param {object} g @param {number} point 半格晶格上的格点号（`markTargetAt()` 算好的锚点） |  |
+| `quickEraseAt` `(wx, wy)` | 方法 | **右键快速擦除**（绘制档）：先按**点击范围**擦形状，再按**精确判据**擦线条。 用户口径「右键点击改为快速擦除形状（复用点击范围判定）和线条（用精准判定）。先擦形状再擦线条」。 两趟分开的理由：形状是"点在它身上"（复用点击那套 1/3 / 1/4 格容差，`tapMarkNear` 同一份）， 线条是"指针真的经过它"（`markHitExact`，与橡皮拖动同一条口径）。一趟里先让形状赢 —— 同一位置既压着形状又压着线时，用户想擦的多半是那个看得见的形状。 ⚠️ 两趟**都要落在同一个动作组**里（调用方开组）⇒ 一次撤销全回来。 @param {object} g @param {number} wx 指针世界坐标 x（格，未吸附） @param {number} wy 同上 y @returns {number} 擦掉几条（0 = 什么都没擦） |  |
 | `commitMark` `(shape, a, b, next, flip, opts)` | 方法 | 把这条标注落进时间线（成为一步可撤销的改动） | shape、a、b: 形状与尺寸；next: 新值；flip: 是否翻转 |
 | `beginMark` `(tapPoint, centerPoint)` | 方法 | 起笔（标注手势开始） | tapPoint、centerPoint: 起点的触摸点与格心 |
 | `markDragTo` `(point)` | 方法 | 笔画拖到这儿 | point: 落点的世界坐标 |
 | `endMark` `()` | 方法 | 收笔（标注手势结束） |  |
-| `beginFrame` `(anchorPoint, tapPoint)` | 方法 | 起一个外框（框选手势开始） | anchorPoint: 起点；tapPoint: 触摸点 |
+| `beginFrame` `(anchorPoint, tapPoint, pointer)` | 方法 | 起一个外框（框选手势开始） | anchorPoint: 起点；tapPoint: 触摸点 |
 | `frameDragTo` `(wx, wy)` | 方法 | 外框拖到这儿 | wx、wy: 落点的世界坐标 |
+| `markPreviewDot` `(point)` | 方法 | **灰点引导**（`grid.gen-select`）：还没离开起点时，在落笔 / 刚落完一段的**新起点**那个节点上 画一个灰色圆点（`{ a, b: -1 }`； 它不走 `frameDragTo()`：「简化」档在那里会按指针位置把锚点往后吸半格，而按下那一刻指针还在 起笔点上、没有"拖动方向"可判 —— 那一下不该吸。灰线仍然只由 `frameDragTo()` 推。 |  |
 | `endFrame` `()` | 方法 | 外框收笔 |  |
 | `dropFrameTap` `()` | 方法 | 外框只点了一下（当成"选中这一格"） | at: 落点的世界坐标 |
 | `beginInkErase` `()` | 方法 | 起一次擦墨手势 | tapPoint、centerPoint: 起点的触摸点与格心 |
 | `endInkErase` `()` | 方法 | 收一次擦墨手势 |  |
 | `dropInkGesture` `()` | 方法 | 中断当前墨迹手势（丢掉没落笔的那一段） |  |
 | `eraseInk` `(point)` | 方法 | 擦掉这一片墨迹 | point: 落点的世界坐标 |
+| `eraseInkAt` `(wx, wy, pad)` | 方法 | **橡皮的精确擦除**（用户口径「用指针坐标精确经过线段或形状所在矩形」）：`wx / wy` 是指针的 **世界坐标**（格，未吸附），擦掉一切"指针真的经过"的标注，返回擦掉几条。 判据走 `markHitExact()`（按节点几何，`pad = edgeStrip`），不再是老的"指针 → 整格 / 整条边"。 ⚠️ 它**不改** `markHitByPoint()`：那一份是点击轮转 / Backspace / `markTouches` 的粗粒度口径。 |  |
 | `restart` `(elapsedMs = 0)` | 方法 | 重开这一局（计时归零） | elapsedMs: 已用的毫秒数 |
 | `flashCells` `(cells)` | 方法 | 闪一下这批格（提示用，不改数据） | cells: 世界格号数组 |
 | `cancelStep` `(gone)` | 方法 | 撤掉刚做的那一步（返回是否真撤了） | gone: 要撤的步骤 |
@@ -466,8 +460,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `setTextFont` `(font, weight, fit, stripEmojiPresentation)` | 方法 | 换字体 | font: 字体栈；weight: 字重；fit: 是否自适应；stripEmojiPresentation: 是否去掉 emoji 呈现 |
 | `setTheme` `(theme)` | 方法 | 换主题 | theme: 主题名 |
 | `toggleTheme` `()` | 方法 | 切到套主题，返回新主题名 |  |
-| `rebuildWitxModel` `()` | 方法 | 第二族（witx）的盘面模型把颜色**烘死在指令里**—— 换主题就得重建一份， 否则暗色主题下还挂着浅色那套墨（白底上的黑线在暗底上几乎看不见）。重建时**视图留住**： 换主题不该把缩放 / 平移复位（`setPuzzle` 会把 state 清回 1/0，所以先存后铺）。 不是这一族就什么都不做（返回 false，调用方照旧走 refresh()）。 ⚠️ **导航盘（`witmap:`）不走这一条**：它的 `witx` 是"这一盘是关卡图"的身份标记，不是题面； 重建它的是下面的 `rebuildLevelMap()`。 |  |
-| `rebuildLevelMap` `()` | 方法 | **导航盘换主题后原地重建**：它的配色（白底 / 深灰底两档）与题格墨色都是建盘那一刻算定的 ，不重建就停在旧那一档。 预览数据开题时就取回来了（`puzzle.levelMap.previews`）⇒ 这条路**不发网络请求**，是同步的。 与 `rebuildWitxModel()` 同一个做法：先存取景、铺完还回去。 |  |
+| `rebuildWitxModel` `()` | 方法 | 第二族（witx）的盘面模型把颜色**烘死在指令里**—— 换主题就得重建一份， 否则暗色主题下还挂着浅色那套墨（白底上的黑线在暗底上几乎看不见）。重建时**视图留住**： 换主题不该把缩放 / 平移复位（`setPuzzle` 会把 state 清回 1/0，所以先存后铺）。 不是这一族就什么都不做（返回 false，调用方照旧走 refresh()）。 |  |
 | `pos` `(index)` | 方法 | 某一格的世界坐标 | index: 世界格号 |
 | `digitQuota` `()` | 方法 | 数字 pad 的"剩余数量"角标按什么算（C7）：当前子盘里每个数字该出现几次 = 一行（/ 单元）的格数； **0 = 当前区域不是宫格盘，别显示计数**（数字输入 pad 的剩余数量需要适配非标宫格（非宫格区域 不显示））。 |  |
 | `currentString` `()` | 方法 | 选区所在子盘的盘面字符串（交给 Worker 校验 / 求解） |  |
@@ -497,5 +490,5 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 - 缺描述 / 描述与签名对不上，都在生成器那一侧修，不在这里改。
 
 ```stats
-对外 32 键 · 231 实例成员
+对外 32 键 · 229 实例成员
 ```

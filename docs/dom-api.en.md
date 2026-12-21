@@ -231,10 +231,6 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.game.links.jumpInsideBack` | function | Go back to the previous cell |  |
 | `__pnpx.game.links.jumpBoss` | function | Whether this cell is an auto-recognized boss cell | cell: cell index; defaults to the selection |
 | `__pnpx.game.links.jumpTip` | function | Text currently shown in the hover tip (empty = hidden) |  |
-| `__pnpx.game.links.jumpSwitch` | function | Switch to an adjacent puzzle on the navigation board | dx: -1 left / +1 right; defaults to +1 |
-| `__pnpx.game.links.jumpMapBack` | function | Return from the navigation board to the main board |  |
-| `__pnpx.game.links.jumpMapState` | function | Navigation-board state (which map / which cell it rests on) |  |
-| `__pnpx.game.links.jumpSlotTip` | function | Status tip for a navigation-board cell (empty = no tip) | cell: cell index; defaults to the selection |
 | `__pnpx.game.setFog` | value | Turn fog on or off (affects drawing only; no data is lost) | on: boolean |
 | `__pnpx.game.fitBoard` | value | Scale the board to just fill the viewport |  |
 | `__pnpx.game.fitAll` | value | Show the whole board including every subgrid |  |
@@ -254,7 +250,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.plugin.list` | function | Installed plugins (always an empty array until the plugin registry lands) |  |
 | `__pnpx.plugin.version` | value | Plugin interface version (follows the product version) |  |
 
-#### `__pnpx.game.game` members (232)
+#### `__pnpx.game.game` members (229)
 
 | Member | Kind | Purpose | Parameters |
 | --- | --- | --- | --- |
@@ -283,7 +279,6 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `resetBoard` `()` | method | Reset the board to the puzzle's given state (clearing user input) |  |
 | `boardClean` `()` | method | Whether the board is clean (nothing placed, marked or painted) |  |
 | `apply` `(kind, cell, arg)` | method | Apply one edit action to the board (an atomic timeline operation) | kind: action kind; cell: cell index; arg: action argument |
-| `ensurePen` `()` | method | Double the stroke array when it fills up; the new array goes back to the renderer (it holds a reference) |  |
 | `restoreInkRows` `(state)` | method | Restore ink rows | state: saved state |
 | `restore` `(state)` | method | Restore the whole board from a snapshot | state: snapshot object |
 | `resync` `(state)` | method | Re-align the renderer with the model (after data changes) | state: current state |
@@ -333,16 +328,14 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `toggleMark` `(digit)` | method | Toggle one candidate on a cell | digit: 1..9 |
 | `toggleCenterMark` `(digit)` | method | Toggle a center candidate (1..9) | digit: 1..9 |
 | `clearCell` `()` | method | Clear (Backspace / Del): **tiered erasing**, one tier per step — ① user digit → ② notes (candidates and center marks) → ③ drawing annotations → ④ background color. Each cell erases its shallowest present tier, and every step in that tier belongs to one undo group, so one keypress is one undo. |  |
-| `penTouches` `(cell)` | method | Whether a stroke touches the touch point on this cell | cell: world cell index |
 | `markTouches` `(cell)` | method | Whether an annotation on this cell falls under the touch point | cell: world cell index |
-| `erasePenAt` `(cell)` | method | Erase strokes on this cell | cell: world cell index |
 | `noteGrids` `(scope)` | method | Fill notes across a range in one click | scope: grid / all / box |
 | `noteCells` `(scope)` | method | Fill notes across a range in one click | scope: grid / all / box |
 | `noteBoxCells` `()` | method | Box that holds the active cell (world cell ids; empty when it cannot be resolved) | Same rule as the box highlight |
-| `digitBitsOf` `(grid)` | method | 一块子盘的**数字位**（掩码 bit1..bit(digits)）—— 判断"这一格标过候选没有"时的那把尺子。 为什么单独一份：候选掩码是 64 位装得下 `1..62` 加「0」的符号位， 而一键标注只写**数字**。用户口径「这个功能不包含字母，字母当作没有标」⇒ 判定只看数字位， hi 段（bit32 起：W..Z / 符号「0」）一概不算。9×9 取 bit1..9、16×16 取 bit1..16（那里的 A..G 是数字）。 |  |
-| `gridForCell` `(cell)` | method | 一格同属多块子盘时，**一键标注**该拿哪一块算候选（世界格号 → 子盘号；-1 = 这块格没得标）。 为什么不能用 `gridOfCell`：那是"**最后声称者**"的单值口，重叠格上常常 落到一块 **1×1 标注盘**（`Get a digit` digits=3 / `Hints` digits=1）—— 拿它算候选就把玩家的 9×9 主盘压成 {1,2,3}。实测全库 252 份夹具里 4 份有重叠格、共 344 格会因此算错。 判据 = **候选集最大**（引擎约束单调：值域大的盘给出来的候选集必然**包含**值域小的那份）； 同大时依次比 ① 是活动子盘 ② `indices` 更多（主盘而非标注盘）③ 子盘号小。 两道闸： - `kind === 'other'`（没有约束表，算不出候选）**不当主盘**； - **只声明了 1 格的盘不当主盘**（`indices.length === 1`）：那种是玩家/题面的一格标注， 不是玩家在解的数独盘。用户口径「xfq 是特殊构造，可以不标」⇒ 那道盘是唯一的声称者时 这一格就没得标（返回 -1），四档全空、一键标注不动作。 ⚠️ **只给一键标注用**，别拿它替换 `activeGrid()`：后者是"最后活跃"的单值口径，状态栏 / 候选视图 / 解题器都按它走（改它等于全平台在重叠格上换盘，另开条目评估）。 |  |
+| `digitBitsOf` `(grid)` | method | **Digit bits** of one subgrid (mask bits 1..digits) — the ruler for "has this cell been marked yet". A separate mask because a candidate mask holds 1..62 plus the symbol bit for "0", while one-click marking writes **digits only**: the hi half (bit 32 onwards: W..Z and the "0" symbol) never counts. 9x9 uses bit 1..9, 16x16 uses bit 1..16. | grid: subgrid index |
+| `gridForCell` `(cell)` | method | Which subgrid **one-click marking** should take candidates from when a cell belongs to several (world cell index to subgrid index; -1 = there is nothing to mark here). Picking the last claimant instead would hit a 1x1 annotation subgrid on overlapping cells and shrink the 9x9 board to {1,2,3}. The rule is **largest candidate set** (the engine is monotone, so a wider domain always contains the narrower one); ties break by ① the active subgrid ② more indices (the main board over an annotation board) ③ the smaller index. Two guards: a subgrid without a constraint table is never the main board, and a subgrid declaring only one cell is an annotation rather than a board the player solves. When that annotation is the only claimant the cell gets -1 and one-click marking does nothing. Only for one-click marking — the status bar, candidate view and solver follow the active subgrid instead. | cell: world cell index |
 | `fillAllCandidates` `(scope = 'grid')` | method | Fill candidates across the whole board | scope: grid (current subgrid) / all / box / auto (box first, then subgrid) |
-| `notePlan` `(cells, empty, gridIndex = -1)` | method | 算一遍"这一档要写哪些格"（**不改任何数据**）：`{ masks, n }`，`masks[k] = -1` 表示这一格不动。 一处口径只写在这儿 —— `fillAllCandidates`（判这一档有没有活）与 `Kind.MarksAll` 的 apply（真写） 共用它，否则"算出来有活"与"写下去变没变"会各自漂。 `empty` = true：**只补空格** —— 已经有数字候选的格跳过，字母 / 符号笔记不算标过。 `empty` = false：**全量重写** —— 空格按引擎候选写，有值的格写 0（清掉残留）， 但**只动数字位**：`marks` 里 hi 段那些字母 / 符号笔记原样留着。 |  |
+| `notePlan` `(cells, empty, gridIndex = -1)` | method | Work out which cells one pass writes (**without touching any data**): `{ masks, n }`, where `masks[k] = -1` leaves that cell alone. Kept in one place so "is there anything to do" and the actual write cannot drift apart. `empty` = true only fills empty cells, treating letters and symbols as unmarked; `empty` = false rewrites everything, writing 0 into filled cells but **only over digit bits**, so letter and symbol notes survive. | cells: world cell indices; empty: only fill empty cells; gridIndex: subgrid, -1 = all |
 | `autoSingles` `(seed = [])` | method | Fill provable singles in a chain (naked + hidden singles; stops when nothing is provable) | seed: world cell indices the chain starts from |
 | `clearAllMarks` `(scope = 'grid')` | method | Clear every candidate on the board | scope: grid (current subgrid) / all |
 | `trimConflictingMarks` `()` | method | Remove candidates that conflict with known digits |  |
@@ -354,7 +347,6 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `selectionAnchor` `()` | method | Paste anchor: the top-left cell of the selection bounding box (-1 when nothing is selected) |  |
 | `copyFragment` `()` | method | Copy: wrap the selection into a **fragment**. Null when nothing is selected. It takes the bounding box but only the selected cells (empty selected cells leave an empty record, so pasting clears them), values only from user input, and annotations / strokes only when their geometry falls inside the box. |  |
 | `copyMarksIn` `(box, cols, rows)` | method | Copy candidates from a rectangle in | box: target rectangle; cols/rows: width/height |
-| `copyPenIn` `(box, cols)` | method | Copy strokes from a rectangle in | box: target rectangle; cols: width |
 | `pasteMask` `(kind, cell, cur, want)` | method | Paste content by mask | kind: content kind; cell: target cell; cur: current state; want: content to paste |
 | `applyCellRecord` `(cell, rec, fogMask, valueMask, direct = false)` | method | Apply one cell record to the board | cell: target cell; rec: record; fogMask: fog mask; valueMask: value mask; direct: write directly |
 | `pasteFragment` `(frag, anchor)` | method | Paste a fragment at a drop point | frag: fragment object; anchor: anchor cell index |
@@ -377,9 +369,6 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `paintColors` `(cells, colorIndex, target)` | method | Fill these cells with a background color | cells: array of world cell indices; colorIndex: color id; target: which layer |
 | `paint` `(cells, colorIndex)` | method | Fill these cells with a background color | cells: array of world cell indices; colorIndex: color id |
 | `paintSelection` `(colorIndex, target)` | method | Fill the selection with a background color | colorIndex: color id; target: which layer |
-| `beginStroke` `(cell)` | method | Start a stroke | cell: starting cell |
-| `strokeTo` `(cell)` | method | Draw the stroke to this cell | cell: world cell index |
-| `endStroke` `()` | method | Finish a stroke: close that stroke's action group. A no-op when nothing is being drawn |  |
 | `markArg` `(shape, flip, opts)` | method | Argument to record for an annotation | shape: shape code; flip: whether to flip |
 | `ensureMarks` `()` | method | Make sure this cell has an annotation container | cell: world cell index |
 | `markIndexOf` `(shape, a, b)` | method | Shape index for an annotation | shape: shape code; a/b: size parameters |
@@ -391,18 +380,23 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `syncDrawings` `()` | method | Annotation table to the renderer (the array is shared; only the count and array swaps need notifying) |  |
 | `pointIsEdge` `(point)` | method | Whether a point falls on an edge line | point: world coordinates |
 | `tapMark` `(point)` | method | Tap an annotation (selects it or triggers its action) | point: world coordinates |
+| `tapMarkNear` `(wx, wy)` | method | Tap by **world coordinates** (the pointer position is known, the node is not): picks the nearest node within the cell / border tolerance and hands it to the tap handler. Returns false when no node is near enough — that is what makes tapping empty space a non-event. | wx: world x (cells, unsnapped); wy: world y |
+| `hoverMarkDot` `(point)` | method | **Hover hint dot**: a half-transparent grey dot that suggests where a mark would start. The only difference from the preview dot is `faint: true` — it says "a stroke can start here", it is not "this stroke is placed here". Both pipelines draw it as the preview colour with **alpha halved**. | point: lattice point index on the half-cell lattice |
+| `quickEraseAt` `(wx, wy)` | method | **Right-click quick erase** (drawing mode): erase shapes by the **tap range** first, then lines by the **exact hit test**. Two passes because a shape is "hit where it is drawn" while a line is "the pointer really crossed it"; shapes win so that, on a spot holding both, the visible shape goes. Both passes belong to one action group, so a single undo brings everything back. | wx: pointer world x (cells, unsnapped); wy: pointer world y |
 | `commitMark` `(shape, a, b, next, flip, opts)` | method | Commit the annotation into the timeline (one undoable step) | shape, a, b: shape and size; next: new value; flip: whether to flip |
 | `beginMark` `(tapPoint, centerPoint)` | method | Start an annotation stroke | tapPoint, centerPoint: touch point and cell center of the start |
 | `markDragTo` `(point)` | method | Drag the stroke to here | point: world coordinates of the drop point |
 | `endMark` `()` | method | Finish the annotation stroke |  |
-| `beginFrame` `(anchorPoint, tapPoint)` | method | Start a marquee frame | anchorPoint: start; tapPoint: touch point |
+| `beginFrame` `(anchorPoint, tapPoint, pointer)` | method | Start a marquee frame | anchorPoint: start; tapPoint: touch point |
 | `frameDragTo` `(wx, wy)` | method | Drag the frame to here | wx, wy: world coordinates of the drop point |
+| `markPreviewDot` `(point)` | method | **Grey start dot** (line preview): while the pointer has not left the start node, draw a grey dot there (`{ a, b: -1 }`). It deliberately skips the drag path, whose simplified anchor mode would snap the anchor half a cell along the pointer — at press time there is no drag direction to judge and that snap would be wrong. The grey line is still driven only by the drag path. | point: lattice point index on the half-cell lattice |
 | `endFrame` `()` | method | Finish the frame |  |
 | `dropFrameTap` `()` | method | Frame was only tapped (treated as selecting the cell) | at: world coordinates |
 | `beginInkErase` `()` | method | Start an ink-erase gesture | tapPoint, centerPoint: touch point and cell center of the start |
 | `endInkErase` `()` | method | Finish the ink-erase gesture |  |
 | `dropInkGesture` `()` | method | Abort the current ink gesture (dropping the part that never landed) |  |
 | `eraseInk` `(point)` | method | Erase the ink under this area | point: world coordinates |
+| `eraseInkAt` `(wx, wy, pad)` | method | **Exact erase for the eraser**: `wx` / `wy` is the pointer in **world coordinates** (cells, unsnapped); erases every annotation the pointer really crossed and returns how many went. The hit test follows node geometry with a pad of one edge strip, not the old "pointer to whole cell / whole edge" rounding. It leaves the coarse tap hit test alone — that one serves click cycling and Backspace. | wx: pointer world x; wy: pointer world y; pad: hit padding (cells) |
 | `restart` `(elapsedMs = 0)` | method | Restart this game (resetting the timer) | elapsedMs: milliseconds already elapsed |
 | `flashCells` `(cells)` | method | Flash these cells (a hint; no data change) | cells: array of world cell indices |
 | `cancelStep` `(gone)` | method | Cancel the step just taken (returns whether it really cancelled) | gone: the step to cancel |
@@ -438,7 +432,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `setFog` `(on)` | method | Turn fog on or off (affects drawing only; no data is lost) | on: boolean |
 | `toggleFog` `()` | method | Toggle fog on or off |  |
 | `setFogMotion` `(mode)` | method | Change the fog motion tier | mode: motion tier name |
-| `withoutFogExit` `(fn)` | method | **题板载入期间关掉迷雾消散动画**（飞散 / 侵蚀），载入完自动放回用户那一档。 为什么这是"载入的标准流程"而不是某个面板的事：一次载入会**一口气点亮成百上千格** （实测：导入 300 格填数 ⇒ 1670 格雾散开），而这些格不是"玩家在这一格落子"引起的 —— 可渲染侧的判据只有 `fogTrigger >= 0`（`syncFogMask()` / `fogFrame()`），那个格号是 **上一次落子留下的**、载入这一趟没人清。于是按飞散 / 侵蚀档铺上千块消散块， 屏幕上就是一片雾在乱飞。载入（`load` / `applyRecord` / `applySnapshot` / `seedSnapshot`） 都是"一上来就是这一态"，本来就**不该演消散**，所以压到 `fade` 档（原地渐隐）。 ⚠️ **还原必须晚一帧**：雾的补间是在**画那一帧**时建的（gl 侧 `syncFogMask()` / 2D 侧 `fogFrame()`），载入这一段同步代码跑完时它还没读到 `fogMotion`。当场还原的话那一帧读到的 又是用户那一档，消散照演（实测：包了 `try/finally` 也还是 `motion: "erode"`）。 所以这里只在**渲染时是 `fade`**，落完帧再放回去。 ⚠️ 关的是**消散形态**不是补间本身：雾照旧按 `FOG_FADE_MS` 渐隐，只是不铺飞散 / 侵蚀块。 @param {Function} fn 载入那一段 @returns 载入那一段的返回值 |  |
+| `withoutFogExit` `(fn)` | method | **Turn off the fog dispersal animation while a board is loading** (scatter / erode), then restore the user's setting afterwards; returns whatever the loading callback returns. A load lights up hundreds of cells at once, and the render side only knows the index of the last placement, so a dispersal tier would spawn thousands of dissolving blocks and the screen fills with flying fog. A load always starts in a settled state, so it fades in place instead. **The restore has to wait one frame**: the fog tween is built while the frame is drawn, so restoring synchronously (even in a `finally`) still lets that frame animate. This changes the **dispersal shape**, not the fade itself — the fog still fades over its usual duration. | fn: the loading step |
 | `setFogStyle` `(style)` | method | Change the fog style tier | style: style tier name |
 | `setShowGrid` `(on)` | method | Toggle grid lines | on: boolean |
 | `setGridInGrids` `(on)` | method | Toggle the fine grid inside subgrids | on: boolean |
@@ -467,7 +461,6 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `setTheme` `(theme)` | method | Change the theme | theme: theme name |
 | `toggleTheme` `()` | method | Switch to the paired theme and return its name |  |
 | `rebuildWitxModel` `()` | method | The witx board model bakes colors into its draw commands, so a theme change rebuilds it. The view is preserved across the rebuild. Returns false for other families. |  |
-| `rebuildLevelMap` `()` | method | Rebuild the navigation board in place after a theme change (palette and glyph ink were fixed when the board was built). Preview data is already loaded, so this path issues no network request. |  |
 | `pos` `(index)` | method | World coordinates of a cell | index: world cell index |
 | `digitQuota` `()` | method | What the digit-pad "remaining count" badge is based on: how often each digit should appear in the current subgrid. 0 means the region is not a box grid, so no count is shown. |  |
 | `currentString` `()` | method | Board string of the subgrid containing the selection (handed to the worker for checking or solving) |  |
@@ -497,5 +490,5 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 - Missing or mismatched descriptions are fixed on the generator side, not here.
 
 ```stats
-public 32 keys · 232 instance members
+public 32 keys · 229 instance members
 ```
