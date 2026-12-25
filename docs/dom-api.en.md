@@ -87,6 +87,8 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.app.tools.setAutoNote` | function | Toggle automatic note filling | on: boolean |
 | `__pnpx.app.tools.autoSingle` | function | Whether provable singles are filled in automatically after placing a digit |  |
 | `__pnpx.app.tools.setAutoSingle` | function | Toggle automatic single filling (naked + hidden singles, stops when nothing is provable) | on: boolean |
+| `__pnpx.app.tools.markCenter` | function | Whether one-click marking and auto-note write center notes |  |
+| `__pnpx.app.tools.setMarkCenter` | function | Toggle "use center notes for one-click marking" | on: boolean |
 | `__pnpx.app.tools.helpRowCount` | function | How many shortcuts the help card lists |  |
 | `__pnpx.app.tools.keymapCount` | function | How many entries the keymap holds |  |
 | `__pnpx.app.tools.exportInfo` | function | Diagnostics from the most recent export / print frame |  |
@@ -240,6 +242,8 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.game.setAutoNote` | function | Toggle automatic note filling | on: boolean |
 | `__pnpx.game.autoSingle` | function | Whether provable singles are filled in automatically after placing a digit |  |
 | `__pnpx.game.setAutoSingle` | function | Toggle automatic single filling (naked + hidden singles, stops when nothing is provable) | on: boolean |
+| `__pnpx.game.markCenter` | function | Whether one-click marking and auto-note write center notes |  |
+| `__pnpx.game.setMarkCenter` | function | Toggle "use center notes for one-click marking" | on: boolean |
 | `__pnpx.game.game` | instance | The board itself (`game.game` is the Game instance) | see the next section |
 
 ### plugin
@@ -250,7 +254,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `__pnpx.plugin.list` | function | Installed plugins (always an empty array until the plugin registry lands) |  |
 | `__pnpx.plugin.version` | value | Plugin interface version (follows the product version) |  |
 
-#### `__pnpx.game.game` members (229)
+#### `__pnpx.game.game` members (232)
 
 | Member | Kind | Purpose | Parameters |
 | --- | --- | --- | --- |
@@ -268,6 +272,8 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `conflictMarksHi` | getter | High bit range of candidate conflicts |  |
 | `conflictCmarks` | getter | Low bit range of center-mark conflicts |  |
 | `conflictCmarksHi` | getter | High bit range of center-mark conflicts |  |
+| `conflictSubsetMarks` | getter |  |  |
+| `conflictSubsetCmarks` | getter |  |  |
 | `createTimeline` `()` | method | Create a timeline for this game (undo / redo rely on it) |  |
 | `previewPuzzle` `(puzzle)` | method | Preview a puzzle (no save, no timeline) | puzzle: puzzle object |
 | `load` `(input, opts = {})` | method | Load a game (puzzle plus source) | input: puzzle or payload; opts: open options |
@@ -334,8 +340,8 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `noteBoxCells` `()` | method | Box that holds the active cell (world cell ids; empty when it cannot be resolved) | Same rule as the box highlight |
 | `digitBitsOf` `(grid)` | method | **Digit bits** of one subgrid (mask bits 1..digits) — the ruler for "has this cell been marked yet". A separate mask because a candidate mask holds 1..62 plus the symbol bit for "0", while one-click marking writes **digits only**: the hi half (bit 32 onwards: W..Z and the "0" symbol) never counts. 9x9 uses bit 1..9, 16x16 uses bit 1..16. | grid: subgrid index |
 | `gridForCell` `(cell)` | method | Which subgrid **one-click marking** should take candidates from when a cell belongs to several (world cell index to subgrid index; -1 = there is nothing to mark here). Picking the last claimant instead would hit a 1x1 annotation subgrid on overlapping cells and shrink the 9x9 board to {1,2,3}. The rule is **largest candidate set** (the engine is monotone, so a wider domain always contains the narrower one); ties break by ① the active subgrid ② more indices (the main board over an annotation board) ③ the smaller index. Two guards: a subgrid without a constraint table is never the main board, and a subgrid declaring only one cell is an annotation rather than a board the player solves. When that annotation is the only claimant the cell gets -1 and one-click marking does nothing. Only for one-click marking — the status bar, candidate view and solver follow the active subgrid instead. | cell: world cell index |
-| `fillAllCandidates` `(scope = 'grid')` | method | Fill candidates across the whole board | scope: grid (current subgrid) / all / box / auto (box first, then subgrid) |
-| `notePlan` `(cells, empty, gridIndex = -1)` | method | Work out which cells one pass writes (**without touching any data**): `{ masks, n }`, where `masks[k] = -1` leaves that cell alone. Kept in one place so "is there anything to do" and the actual write cannot drift apart. `empty` = true only fills empty cells, treating letters and symbols as unmarked; `empty` = false rewrites everything, writing 0 into filled cells but **only over digit bits**, so letter and symbol notes survive. | cells: world cell indices; empty: only fill empty cells; gridIndex: subgrid, -1 = all |
+| `fillAllCandidates` `(scope = 'grid', center = false)` | method | Fill candidates across the whole board | scope: grid (current subgrid) / all / box / auto (box first, then subgrid) |
+| `notePlan` `(cells, empty, gridIndex = -1, center = false)` | method | Work out which cells one pass writes (**without touching any data**): `{ masks, n }`, where `masks[k] = -1` leaves that cell alone. Kept in one place so "is there anything to do" and the actual write cannot drift apart. `empty` = true only fills empty cells, treating letters and symbols as unmarked; `empty` = false rewrites everything, writing 0 into filled cells but **only over digit bits**, so letter and symbol notes survive. | cells: world cell indices; empty: only fill empty cells; gridIndex: subgrid, -1 = all |
 | `autoSingles` `(seed = [])` | method | Fill provable singles in a chain (naked + hidden singles; stops when nothing is provable) | seed: world cell indices the chain starts from |
 | `clearAllMarks` `(scope = 'grid')` | method | Clear every candidate on the board | scope: grid (current subgrid) / all |
 | `trimConflictingMarks` `()` | method | Remove candidates that conflict with known digits |  |
@@ -448,6 +454,7 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 | `setHighlightPeerBox` `(on)` | method | Toggle box highlighting | on: boolean |
 | `setHighlightSame` `(on)` | method | Toggle same-digit highlighting | on: boolean |
 | `setHighlightConflictCands` `(on)` | method | Toggle red conflicting candidates | on: boolean |
+| `setHighlightSubsetCands` `(on)` | method | 数对/数组（裸子集）排除提示（土黄那一档）：独立开关，跟「冲突候选」同类"怎么看"。 |  |
 | `setAnimations` `(on)` | method | Toggle animations | on: boolean |
 | `setOutlinesOnDigits` `(on)` | method | Toggle digit outlines | on: boolean |
 | `setDecoTextOutline` `(on)` | method | Toggle decorative-text outlines | on: boolean |
@@ -490,5 +497,5 @@ Kind column: **read** = returns a value; **write** = changes a tier or switch; *
 - Missing or mismatched descriptions are fixed on the generator side, not here.
 
 ```stats
-public 32 keys · 229 instance members
+public 34 keys · 232 instance members
 ```

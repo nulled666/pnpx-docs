@@ -87,6 +87,8 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.app.tools.setAutoNote` | 方法 | 开关自动补标 | on: 布尔 |
 | `__pnpx.app.tools.autoSingle` | 方法 | 落子后是否自动填入唯一余数 |  |
 | `__pnpx.app.tools.setAutoSingle` | 方法 | 开关自动填入唯一余数（裸单 + 隐性唯一，推不出来就停） | on: 布尔 |
+| `__pnpx.app.tools.markCenter` | 方法 | 一键标注 / 落子后自动补标是否写中注 |  |
+| `__pnpx.app.tools.setMarkCenter` | 方法 | 开关"一键标注使用中注" | on: 布尔 |
 | `__pnpx.app.tools.helpRowCount` | 方法 | 帮助卡片里列了多少条快捷键 |  |
 | `__pnpx.app.tools.keymapCount` | 方法 | 键位表里一共多少条 |  |
 | `__pnpx.app.tools.exportInfo` | 方法 | 最近一次导出 / 打印烘的那一帧的诊断快照 |  |
@@ -240,6 +242,8 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.game.setAutoNote` | 方法 | 开关自动补标 | on: 布尔 |
 | `__pnpx.game.autoSingle` | 方法 | 落子后是否自动填入唯一余数 |  |
 | `__pnpx.game.setAutoSingle` | 方法 | 开关自动填入唯一余数（裸单 + 隐性唯一，推不出来就停） | on: 布尔 |
+| `__pnpx.game.markCenter` | 方法 | 一键标注 / 落子后自动补标是否写中注 |  |
+| `__pnpx.game.setMarkCenter` | 方法 | 开关"一键标注使用中注" | on: 布尔 |
 | `__pnpx.game.game` | 实例 | `game` 是 Game 实例：盘面真身（题目 / 状态 / 选区 / 求解都在它的 212 个成员里） | 见下一节 |
 
 ### plugin
@@ -250,7 +254,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `__pnpx.plugin.list` | 方法 | 已装插件清单（现在恒为空数组，插件机制定下来之后由注册表填） |  |
 | `__pnpx.plugin.version` | 值 | 插件接口的版本号（跟着产品版本走） |  |
 
-#### `__pnpx.game.game` 的成员（229 条）
+#### `__pnpx.game.game` 的成员（232 条）
 
 | 成员 | 类型 | 用途 | 参数 |
 | --- | --- | --- | --- |
@@ -268,6 +272,8 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `conflictMarksHi` | getter | 候选冲突的高位段 |  |
 | `conflictCmarks` | getter | 中注冲突的低位段 |  |
 | `conflictCmarksHi` | getter | 中注冲突的高位段 |  |
+| `conflictSubsetMarks` | getter |  |  |
+| `conflictSubsetCmarks` | getter |  |  |
 | `createTimeline` `()` | 方法 | 给这一局造一条时间线（撤销 / 重做靠它） |  |
 | `previewPuzzle` `(puzzle)` | 方法 | 预览一道题面（不落盘、不进时间线） | puzzle: 题面对象 |
 | `load` `(input, opts = {})` | 方法 | 载入一局（题面 + 来源） | input: 题面或载荷；opts: 打开选项 |
@@ -332,10 +338,10 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `noteGrids` `(scope)` | 方法 | 按范围一键标注 | scope: grid / all / box |
 | `noteCells` `(scope)` | 方法 | 按范围一键标注 | scope: grid / all / box |
 | `noteBoxCells` `()` | 方法 | 活动格所在的宫（世界格号数组；算不出来是空数组） | 判据与「同宫格高亮」同一份 |
-| `digitBitsOf` `(grid)` | 方法 | 一块子盘的**数字位**（掩码 bit1..bit(digits)）—— 判断"这一格标过候选没有"时的那把尺子。 为什么单独一份：候选掩码是 64 位装得下 `1..62` 加「0」的符号位， 而一键标注只写**数字**。用户口径「这个功能不包含字母，字母当作没有标」⇒ 判定只看数字位， hi 段（bit32 起：W..Z / 符号「0」）一概不算。9×9 取 bit1..9、16×16 取 bit1..16（那里的 A..G 是数字）。 |  |
-| `gridForCell` `(cell)` | 方法 | 一格同属多块子盘时，**一键标注**该拿哪一块算候选（世界格号 → 子盘号；-1 = 这块格没得标）。 为什么不能用 `gridOfCell`：那是"**最后声称者**"的单值口，重叠格上常常 落到一块 **1×1 标注盘**（`Get a digit` digits=3 / `Hints` digits=1）—— 拿它算候选就把玩家的 9×9 主盘压成 {1,2,3}。实测全库 252 份夹具里 4 份有重叠格、共 344 格会因此算错。 判据 = **候选集最大**（引擎约束单调：值域大的盘给出来的候选集必然**包含**值域小的那份）； 同大时依次比 ① 是活动子盘 ② `indices` 更多（主盘而非标注盘）③ 子盘号小。 两道闸： - `kind === 'other'`（没有约束表，算不出候选）**不当主盘**； - **只声明了 1 格的盘不当主盘**（`indices.length === 1`）：那种是玩家/题面的一格标注， 不是玩家在解的数独盘。用户口径「xfq 是特殊构造，可以不标」⇒ 那道盘是唯一的声称者时 这一格就没得标（返回 -1），四档全空、一键标注不动作。 ⚠️ **只给一键标注用**，别拿它替换 `activeGrid()`：后者是"最后活跃"的单值口径，状态栏 / 候选视图 / 解题器都按它走（改它等于全平台在重叠格上换盘，另开条目评估）。 |  |
-| `fillAllCandidates` `(scope = 'grid')` | 方法 | 整盘填满候选 | scope: grid（当前子盘）/ all / box / auto（先宫后子盘） |
-| `notePlan` `(cells, empty, gridIndex = -1)` | 方法 | 算一遍"这一档要写哪些格"（**不改任何数据**）：`{ masks, n }`，`masks[k] = -1` 表示这一格不动。 一处口径只写在这儿 —— `fillAllCandidates`（判这一档有没有活）与 `Kind.MarksAll` 的 apply（真写） 共用它，否则"算出来有活"与"写下去变没变"会各自漂。 `empty` = true：**只补空格** —— 已经有数字候选的格跳过，字母 / 符号笔记不算标过。 `empty` = false：**全量重写** —— 空格按引擎候选写，有值的格写 0（清掉残留）， 但**只动数字位**：`marks` 里 hi 段那些字母 / 符号笔记原样留着。 |  |
+| `digitBitsOf` `(grid)` | 方法 | 一块子盘的**数字位**（掩码 bit1..bit(digits)）—— 判断"这一格标过候选没有"时的那把尺子。 为什么单独一份：候选掩码是 64 位装得下 `1..62` 加「0」的符号位， 而一键标注只写**数字**。这个功能不包含字母，字母当作没有标⇒ 判定只看数字位， hi 段（bit32 起：W..Z / 符号「0」）一概不算。9×9 取 bit1..9、16×16 取 bit1..16（那里的 A..G 是数字）。 |  |
+| `gridForCell` `(cell)` | 方法 | 一格同属多块子盘时，**一键标注**该拿哪一块算候选（世界格号 → 子盘号；-1 = 这块格没得标）。 为什么不能用 `gridOfCell`：那是"**最后声称者**"的单值口，重叠格上常常 落到一块 **1×1 标注盘**（`Get a digit` digits=3 / `Hints` digits=1）—— 拿它算候选就把玩家的 9×9 主盘压成 {1,2,3}。实测全库 252 份夹具里 4 份有重叠格、共 344 格会因此算错。 判据 = **候选集最大**（引擎约束单调：值域大的盘给出来的候选集必然**包含**值域小的那份）； 同大时依次比 ① 是活动子盘 ② `indices` 更多（主盘而非标注盘）③ 子盘号小。 两道闸： - `kind === 'other'`（没有约束表，算不出候选）**不当主盘**； - **只声明了 1 格的盘不当主盘**（`indices.length === 1`）：那种是玩家/题面的一格标注， 不是玩家在解的数独盘。xfq 是特殊构造，可以不标⇒ 那道盘是唯一的声称者时 这一格就没得标（返回 -1），四档全空、一键标注不动作。 ⚠️ **只给一键标注用**，别拿它替换 `activeGrid()`：后者是"最后活跃"的单值口径，状态栏 / 候选视图 / 解题器都按它走（改它等于全平台在重叠格上换盘，另开条目评估）。 |  |
+| `fillAllCandidates` `(scope = 'grid', center = false)` | 方法 | 整盘填满候选 | scope: grid（当前子盘）/ all / box / auto（先宫后子盘） |
+| `notePlan` `(cells, empty, gridIndex = -1, center = false)` | 方法 | 算一遍"这一档要写哪些格"（**不改任何数据**）：`{ masks, n }`，`masks[k] = -1` 表示这一格不动。 一处口径只写在这儿 —— `fillAllCandidates`（判这一档有没有活）与 `Kind.MarksAll` 的 apply（真写） 共用它，否则"算出来有活"与"写下去变没变"会各自漂。 `empty` = true：**只补空格** —— 已经有数字候选的格跳过，字母 / 符号笔记不算标过。 `empty` = false：**全量重写** —— 空格按引擎候选写，有值的格写 0（清掉残留）， 但**只动数字位**：`marks` 里 hi 段那些字母 / 符号笔记原样留着。 `center` = true：读写的掩码换成 `cmarks`（中注），其余口径不变。 |  |
 | `autoSingles` `(seed = [])` | 方法 | 连锁填入可证成的唯一余数（裸单 + 隐性唯一；推不出来就停） | seed: 链条起点的世界格号数组 |
 | `clearAllMarks` `(scope = 'grid')` | 方法 | 清掉整盘候选 | scope: grid（当前子盘）/ all |
 | `trimConflictingMarks` `()` | 方法 | 删掉与已知数字冲突的候选 |  |
@@ -350,7 +356,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `pasteMask` `(kind, cell, cur, want)` | 方法 | 按掩码把内容粘进来 | kind: 内容种类；cell: 目标格；cur: 现状；want: 要粘的 |
 | `applyCellRecord` `(cell, rec, fogMask, valueMask, direct = false)` | 方法 | 按一条格记录改盘 | cell: 目标格；rec: 记录；fogMask: 迷雾掩码；valueMask: 值域掩码；direct: 是否直写 |
 | `pasteFragment` `(frag, anchor)` | 方法 | 把一段片段粘到指定落点 | frag: 片段对象；anchor: 落点格号 |
-| `valueMask` `()` | 方法 | 值域掩码（角注 / 中注的筛选）—— 逐格绝对写与快照导入都要。 64 位掩码拆两段 ⇒ 返回 `{ lo, hi }`：`lo` 覆盖 bit 0..31、`hi` 覆盖 bit 32..63。 含族声明的「0」那一位（**在 hi 段**）：符号笔记也是用户标的，粘贴 / 导入时不该被筛掉。 ⚠️ 按**笔记值**枚举（`noteValues`，含值域外的字母与预留的符号位）：只枚举 1..16 会把字母笔记筛掉（用户口径：字母的角注 / 中注也要做，复制 / 粘贴得带得走）。 @returns {{lo:number, hi:number}} |  |
+| `valueMask` `()` | 方法 | 值域掩码（角注 / 中注的筛选）—— 逐格绝对写与快照导入都要。 64 位掩码拆两段 ⇒ 返回 `{ lo, hi }`：`lo` 覆盖 bit 0..31、`hi` 覆盖 bit 32..63。 含族声明的「0」那一位（**在 hi 段**）：符号笔记也是用户标的，粘贴 / 导入时不该被筛掉。 ⚠️ 按**笔记值**枚举（`noteValues`，含值域外的字母与预留的符号位）：只枚举 1..16 会把字母笔记筛掉（字母的角注 / 中注也要做，复制 / 粘贴得带得走）。 @returns {{lo:number, hi:number}} |  |
 | `progressSnapshot` `()` | 方法 | 整盘的**用户内容** → 一份快照模型。 三条口径：① 逐格记录**稀疏**（值 / 角注 / 中注 / 底色 / 候选染色全空的格不写）； ② 值只收**用户自己填的**（`userValues`）—— 题面给定数是题面；③ 标注**整份**收 （几何跨格，没有"这格该有什么"之说）。 不在这份快照里的：选区 / 计时 / 时间线（那是存档的事）、迷雾已开格（可见性是算出来的）。 |  |
 | `applySnapshot` `(snap)` | 方法 | 装一份快照（回放用） | snap: 快照对象 |
 | `seedSnapshot` `(snap)` | 方法 | 铺一份起点快照 | snap: 快照对象 |
@@ -381,8 +387,8 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `pointIsEdge` `(point)` | 方法 | 这个点是不是落在边线上 | point: 世界坐标 |
 | `tapMark` `(point)` | 方法 | 点一下标注（选中 / 触发它的动作） | point: 落点的世界坐标 |
 | `tapMarkNear` `(wx, wy)` | 方法 | 按**世界坐标**点一下（已经知道在哪按的，但端点号还没定）—— 在 `TAP_RADIUS_CELL` / `TAP_RADIUS_BORDER` 里挑一个最近的节点，再交给 `tapMark()`。 没有节点落在容差内 ⇒ 什么都不做（返回 `false`）。这就是"点在盘面空白处不算一次点击"。 |  |
-| `hoverMarkDot` `(point)` | 方法 | **悬停淡灰点**（用户口径「鼠标移动到锚点附近时，应当画淡一半的灰点引导用户移动光标过去落笔」）。 与 `markPreviewDot()` 的区别只有一个：`faint: true` —— 它是**提示**（"这儿能起笔"）， 不是"这一笔已经定在这儿"。两条管线把 `markPreview` 那个色的 **alpha 乘 0.5** 画它。 @param {object} g @param {number} point 半格晶格上的格点号（`markTargetAt()` 算好的锚点） |  |
-| `quickEraseAt` `(wx, wy)` | 方法 | **右键快速擦除**（绘制档）：先按**点击范围**擦形状，再按**精确判据**擦线条。 用户口径「右键点击改为快速擦除形状（复用点击范围判定）和线条（用精准判定）。先擦形状再擦线条」。 两趟分开的理由：形状是"点在它身上"（复用点击那套 1/3 / 1/4 格容差，`tapMarkNear` 同一份）， 线条是"指针真的经过它"（`markHitExact`，与橡皮拖动同一条口径）。一趟里先让形状赢 —— 同一位置既压着形状又压着线时，用户想擦的多半是那个看得见的形状。 ⚠️ 两趟**都要落在同一个动作组**里（调用方开组）⇒ 一次撤销全回来。 @param {object} g @param {number} wx 指针世界坐标 x（格，未吸附） @param {number} wy 同上 y @returns {number} 擦掉几条（0 = 什么都没擦） |  |
+| `hoverMarkDot` `(point)` | 方法 | **悬停淡灰点**（鼠标移动到锚点附近时，应当画淡一半的灰点引导用户移动光标过去落笔）。 与 `markPreviewDot()` 的区别只有一个：`faint: true` —— 它是**提示**（"这儿能起笔"）， 不是"这一笔已经定在这儿"。两条管线把 `markPreview` 那个色的 **alpha 乘 0.5** 画它。 @param {object} g @param {number} point 半格晶格上的格点号（`markTargetAt()` 算好的锚点） |  |
+| `quickEraseAt` `(wx, wy)` | 方法 | **右键快速擦除**（绘制档）：先按**点击范围**擦形状，再按**精确判据**擦线条。 右键点击改为快速擦除形状（复用点击范围判定）和线条（用精准判定）。先擦形状再擦线条。 两趟分开的理由：形状是"点在它身上"（复用点击那套 1/3 / 1/4 格容差，`tapMarkNear` 同一份）， 线条是"指针真的经过它"（`markHitExact`，与橡皮拖动同一条口径）。一趟里先让形状赢 —— 同一位置既压着形状又压着线时，用户想擦的多半是那个看得见的形状。 ⚠️ 两趟**都要落在同一个动作组**里（调用方开组）⇒ 一次撤销全回来。 @param {object} g @param {number} wx 指针世界坐标 x（格，未吸附） @param {number} wy 同上 y @returns {number} 擦掉几条（0 = 什么都没擦） |  |
 | `commitMark` `(shape, a, b, next, flip, opts)` | 方法 | 把这条标注落进时间线（成为一步可撤销的改动） | shape、a、b: 形状与尺寸；next: 新值；flip: 是否翻转 |
 | `beginMark` `(tapPoint, centerPoint)` | 方法 | 起笔（标注手势开始） | tapPoint、centerPoint: 起点的触摸点与格心 |
 | `markDragTo` `(point)` | 方法 | 笔画拖到这儿 | point: 落点的世界坐标 |
@@ -396,7 +402,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `endInkErase` `()` | 方法 | 收一次擦墨手势 |  |
 | `dropInkGesture` `()` | 方法 | 中断当前墨迹手势（丢掉没落笔的那一段） |  |
 | `eraseInk` `(point)` | 方法 | 擦掉这一片墨迹 | point: 落点的世界坐标 |
-| `eraseInkAt` `(wx, wy, pad)` | 方法 | **橡皮的精确擦除**（用户口径「用指针坐标精确经过线段或形状所在矩形」）：`wx / wy` 是指针的 **世界坐标**（格，未吸附），擦掉一切"指针真的经过"的标注，返回擦掉几条。 判据走 `markHitExact()`（按节点几何，`pad = edgeStrip`），不再是老的"指针 → 整格 / 整条边"。 ⚠️ 它**不改** `markHitByPoint()`：那一份是点击轮转 / Backspace / `markTouches` 的粗粒度口径。 |  |
+| `eraseInkAt` `(wx, wy, pad)` | 方法 | **橡皮的精确擦除**（用指针坐标精确经过线段或形状所在矩形）：`wx / wy` 是指针的 **世界坐标**（格，未吸附），擦掉一切"指针真的经过"的标注，返回擦掉几条。 判据走 `markHitExact()`（按节点几何，`pad = edgeStrip`），不再是老的"指针 → 整格 / 整条边"。 ⚠️ 它**不改** `markHitByPoint()`：那一份是点击轮转 / Backspace / `markTouches` 的粗粒度口径。 |  |
 | `restart` `(elapsedMs = 0)` | 方法 | 重开这一局（计时归零） | elapsedMs: 已用的毫秒数 |
 | `flashCells` `(cells)` | 方法 | 闪一下这批格（提示用，不改数据） | cells: 世界格号数组 |
 | `cancelStep` `(gone)` | 方法 | 撤掉刚做的那一步（返回是否真撤了） | gone: 要撤的步骤 |
@@ -448,6 +454,7 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 | `setHighlightPeerBox` `(on)` | 方法 | 开关同宫高亮 | on: 布尔 |
 | `setHighlightSame` `(on)` | 方法 | 开关相同数字高亮 | on: 布尔 |
 | `setHighlightConflictCands` `(on)` | 方法 | 开关冲突候选标红 | on: 布尔 |
+| `setHighlightSubsetCands` `(on)` | 方法 | 数对/数组（裸子集）排除提示（土黄那一档）：独立开关，跟「冲突候选」同类"怎么看"。 |  |
 | `setAnimations` `(on)` | 方法 | 开关动画 | on: 布尔 |
 | `setOutlinesOnDigits` `(on)` | 方法 | 开关数字外描边 | on: 布尔 |
 | `setDecoTextOutline` `(on)` | 方法 | 开关装饰文字描边 | on: 布尔 |
@@ -490,5 +497,5 @@ window.__pnpx     对外：插件与文档看的就是这四个作用域
 - 缺描述 / 描述与签名对不上，都在生成器那一侧修，不在这里改。
 
 ```stats
-对外 32 键 · 229 实例成员
+对外 34 键 · 232 实例成员
 ```
